@@ -1,24 +1,33 @@
 import axios from 'axios'
 
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://jansetu-pqq9.onrender.com/api'
 
-const api = axios.create({ baseURL: BASE })
-
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('jansetu_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
+const api = axios.create({
+  baseURL: BASE_URL,
+  timeout: 15000,
+  headers: { 'Content-Type': 'application/json' }
 })
 
+// Inject token on every request
+api.interceptors.request.use(
+  config => {
+    const token = localStorage.getItem('jansetu_token')
+    if (token) config.headers.Authorization = `Bearer ${token}`
+    return config
+  },
+  error => Promise.reject(error)
+)
+
+// Handle auth errors globally
 api.interceptors.response.use(
-  res => res,
-  err => {
-    if (err.response?.status === 401) {
+  response => response,
+  error => {
+    if (error.response?.status === 401) {
       localStorage.removeItem('jansetu_token')
       localStorage.removeItem('jansetu_user')
       window.location.href = '/login'
     }
-    return Promise.reject(err)
+    return Promise.reject(error)
   }
 )
 
